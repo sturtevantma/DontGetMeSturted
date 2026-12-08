@@ -1,0 +1,194 @@
+---
+// Adds a Copy button to code blocks, and a Run button to ```python blocks.
+---
+
+<script>
+	let worker: Worker | null = null;
+	let stopCurrent: (() => void) | null = null;
+
+	function button(label: string) {
+		const element = document.createElement('button');
+		element.type = 'button';
+		element.textContent = label;
+		return element;
+	}
+
+	function setUp(pre: HTMLPreElement) {
+		const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+		const box = document.createElement('div');
+		const bar = document.createElement('div');
+		box.className = 'code-box';
+		bar.className = 'code-bar';
+		pre.before(box);
+		box.append(bar, pre);
+
+		const copy = button('Copy');
+		copy.onclick = async () => {
+			try {
+				await navigator.clipboard.writeText(code);
+				copy.textContent = 'Copied';
+			} catch {
+				copy.textContent = 'Copy failed';
+			}
+			setTimeout(() => (copy.textContent = 'Copy'), 1500);
+		};
+		bar.append(copy);
+
+		if (!['python', 'py'].includes(pre.dataset.language ?? '')) return;
+
+		const run = button('Run');
+		const status = document.createElement('span');
+		const output = document.createElement('div');
+		status.setAttribute('role', 'status');
+		output.className = 'code-output';
+		output.hidden = true;
+		bar.prepend(run, status);
+		box.append(output);
+		run.onclick = () => {
+			if (run.textContent === 'Stop') return stopCurrent?.();
+			stopCurrent?.(); // only one program runs at a time
+			start(code, run, status, output);
+		};
+	}
+
+	function start(code: string, run: HTMLButtonElement, status: HTMLElement, output: HTMLElement) {
+		const buffer = self.crossOriginIsolated ? new SharedArrayBuffer(8 + 4096) : null;
+		output.replaceChildren();
+		output.hidden = false;
+		run.textContent = 'Stop';
+		status.textContent = 'Loading Python…';
+
+		const write = (text: string, className = '') => {
+			let last = output.lastElementChild;
+			if (!last || last.tagName !== 'SPAN' || last.className !== className) {
+				last = document.createElement('span');
+				last.className = className;
+				output.append(last);
+			}
+			last.textContent += text;
+		};
+		const finish = () => {
+			run.textContent = 'Run';
+			status.textContent = '';
+			output.querySelector('input')?.remove();
+			output.hidden = !output.hasChildNodes();
+			stopCurrent = null;
+		};
+		const kill = (message: string) => {
+			worker?.terminate();
+			worker = null;
+			write(message, 'error');
+			finish();
+		};
+		stopCurrent = () => kill('\nStopped.');
+
+		worker ??= new Worker('/py-worker.js', { type: 'module' });
+		worker.onerror = () => kill('Python could not load. Check your connection and try again.');
+		worker.onmessage = ({ data: { type, data } }) => {
+			if (type === 'running') status.textContent = 'Running…';
+			if (type === 'stdout') write(data);
+			if (type === 'stderr') write(data, 'error');
+			if (type === 'image') {
+				const image = new Image();
+				image.src = 'data:image/png;base64,' + data;
+				image.alt = 'Plot produced by the code above';
+				output.append(image);
+			}
+			if (type === 'input') ask();
+			if (type === 'done') finish();
+		};
+
+		function ask() {
+			status.textContent = 'Waiting for input';
+			const field = document.createElement('input');
+			field.setAttribute('aria-label', 'Program input');
+			field.placeholder = 'Type here, then press Enter';
+			field.onkeydown = (event) => {
+				if (event.key !== 'Enter' || event.isComposing) return;
+				const bytes = new TextEncoder().encode(field.value).slice(0, 4096);
+				new Uint8Array(buffer!, 8).set(bytes);
+				const signal = new Int32Array(buffer!, 0, 2);
+				signal[1] = bytes.length;
+				field.remove();
+				write(field.value + '\n', 'typed');
+				status.textContent = 'Running…';
+				Atomics.store(signal, 0, 1);
+				Atomics.notify(signal, 0);
+			};
+			output.append(field);
+			field.focus();
+		}
+
+		worker.postMessage({ code, buffer });
+	}
+
+	document.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach(setUp);
+</script>
+
+<style is:global>
+	.code-box {
+		margin-bottom: 1.5em;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 8px;
+		overflow: hidden;
+	}
+	.code-box pre.astro-code {
+		margin: 0;
+		border-radius: 0;
+	}
+	.code-bar {
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		gap: 0.5em;
+		padding: 0.3em 0.5em;
+		font-size: 0.8em;
+	}
+	.code-bar span {
+		margin-right: auto;
+		order: 1;
+	}
+	.code-bar button:first-child:not(:last-child) {
+		order: 0;
+	}
+	.code-bar button:last-child {
+		order: 2;
+	}
+	.code-bar button {
+		font: inherit;
+		cursor: pointer;
+		padding: 0.2em 0.9em;
+		border: 1px solid rgb(var(--gray-light));
+		border-radius: 6px;
+		background: white;
+	}
+	.code-output {
+		padding: 0.8em 1em;
+		border-top: 1px solid rgb(var(--gray-light));
+		background: white;
+		font-family: monospace;
+		font-size: 0.85em;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		max-height: 40em;
+		overflow-y: auto;
+	}
+	.code-output .error {
+		color: #b00020;
+	}
+	.code-output .typed {
+		color: var(--accent);
+	}
+	.code-output img {
+		display: block;
+		margin: 0.5em 0;
+		max-width: 100%;
+		height: auto;
+	}
+	.code-output input {
+		display: block;
+		width: 100%;
+		box-sizing: border-box;
+		font: inherit;
+	}
+</style>

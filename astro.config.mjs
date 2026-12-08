@@ -7,10 +7,23 @@ import { defineConfig, fontProviders } from 'astro/config';
 import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 
+// Mirrors public/_headers while you work locally.
+const isolate = (server) => {
+	server.middlewares.use((req, res, next) => {
+		if (req.url.startsWith('/blog/')) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+		if (/^\/(blog\/|py-worker\.js)/.test(req.url))
+			res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+		next();
+	});
+};
+
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://example.com',
 	integrations: [mdx(), sitemap()],
+	vite: {
+		plugins: [{ name: 'isolate-blog', configureServer: isolate, configurePreviewServer: isolate }],
+	},
 	markdown: {
 		processor: unified({
 			remarkPlugins: [remarkMath],
