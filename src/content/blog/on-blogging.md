@@ -37,9 +37,10 @@ print(f"Hello, {name}!")
 ```
 
 ```python
+# hide-start
 import numpy as np
 import matplotlib.pyplot as plt
-
+# hide-end
 x = np.linspace(-3, 3, 200)
 plt.plot(x, 10*x**2 - x - 21)
 plt.title("$y = 10x^2 - x - 21$")
