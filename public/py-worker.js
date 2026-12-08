@@ -1,5 +1,5 @@
 // Runs Python away from the page, so a slow or endless loop never freezes it.
-import { loadPyodide } from 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs';
+import { loadPyodide } from '/pyodide/pyodide.mjs';
 
 let signal; // [0] = "an answer is ready", [1] = its length
 let answer; // the bytes of the reader's answer
@@ -42,7 +42,12 @@ plt.show = _show
 `;
 
 async function start() {
-	const py = await loadPyodide({ env: { MPLBACKEND: 'Agg' } });
+	const py = await loadPyodide({
+		env: { MPLBACKEND: 'Agg' },
+		// NumPy, matplotlib and other packages are still downloaded from the CDN.
+		// Keep this version the same as "pyodide" in package.json.
+		packageBaseUrl: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/',
+	});
 	for (const [name, set] of [['stdout', 'setStdout'], ['stderr', 'setStderr']]) {
 		const decoder = new TextDecoder();
 		py[set]({
