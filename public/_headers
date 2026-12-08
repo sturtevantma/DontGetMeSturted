@@ -5,3 +5,6 @@
 
 /py-worker.js
   Cross-Origin-Embedder-Policy: require-corp
+
+/pyodide/*
+  Cross-Origin-Embedder-Policy: require-corp

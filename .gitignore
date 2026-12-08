@@ -1,5 +1,7 @@
 # build output
 dist/
+# copied from node_modules before each build
+public/pyodide/
 # generated types
 .astro/
 

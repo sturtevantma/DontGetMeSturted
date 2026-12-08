@@ -11,7 +11,7 @@ import remarkMath from 'remark-math';
 const isolate = (server) => {
 	server.middlewares.use((req, res, next) => {
 		if (req.url.startsWith('/blog/')) res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-		if (/^\/(blog\/|py-worker\.js)/.test(req.url))
+		if (/^\/(blog\/|py-worker\.js|pyodide\/)/.test(req.url))
 			res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
 		next();
 	});
