@@ -2,7 +2,7 @@
 title: "On Blogging"
 description: "The first post"
 pubDate: 2026-12-08
-heroImage: "../../assets/blog-placeholder-1.jpg"
+heroImage: "../../assets/post-thumbnails/hello.jpg"
 ---
 
 Welcome to my blog! This is my first post, so it mostly exists for me to test some things out.
