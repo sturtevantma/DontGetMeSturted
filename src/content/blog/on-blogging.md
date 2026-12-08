@@ -29,15 +29,20 @@ $$
 
 ## Code
 There will also be code blocks, almost all in Python. 
-Some run an example and show its output.
-Others let you edit the code and experiment with ideas.
+You can run them right on the page and copy them.
 
 ```python
-print("This is an executable code block")
+name = input("What's your name? ")
+print(f"Hello, {name}!")
 ```
 
 ```python
-# This is an interactive code block
-a = "Print this string!"
-print(a)
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.linspace(-3, 3, 200)
+plt.plot(x, 10*x**2 - x - 21)
+plt.axhline(0, color="gray", linewidth=1)
+plt.title("$y = 10x^2 - x - 21$")
+plt.show()
 ```

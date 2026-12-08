@@ -1,0 +1,7 @@
+# Lets Python on blog posts pause and wait for input()
+/blog/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+
+/py-worker.js
+  Cross-Origin-Embedder-Policy: require-corp
