@@ -28,7 +28,7 @@ $$
 $$
 
 ## Code
-There will also be code blocks, almost all in Python. 
+There will also be code blocks, entirely in Python. 
 You can run them right on the page and copy them.
 
 ```python
@@ -42,7 +42,6 @@ import matplotlib.pyplot as plt
 
 x = np.linspace(-3, 3, 200)
 plt.plot(x, 10*x**2 - x - 21)
-plt.axhline(0, color="gray", linewidth=1)
 plt.title("$y = 10x^2 - x - 21$")
 plt.show()
 ```
