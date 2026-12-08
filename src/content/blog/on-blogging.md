@@ -17,12 +17,14 @@ $\LaTeX$ allows me to write equations in a standardized typesetting format as de
 For more information check out the [LaTeX Project](https://www.latex-project.org).
 
 $$
+\begin{aligned}
 5(2x^2-x-5) &= -4(x+1) \\
 10x^2-5x-25 &= -4x-4 \\
 10x^2-x-21 &= 0 \\
 10x^2+14x-15x-21 &= 0 \\
 2x(5x+7)-3(5x+7) &= 0 \\
-(2x-3)(5x+7)&=0 \\
+(2x-3)(5x+7)&=0
+\end{aligned}
 $$
 
 ## Code
