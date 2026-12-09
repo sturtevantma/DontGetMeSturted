@@ -1,5 +1,7 @@
 ---
 // Adds a Copy button to code blocks, and a Run button to ```python blocks.
+// In Python blocks, lines between "# hide-start" and "# hide-end" are hidden
+// behind a button. They still run and are still copied.
 ---
 
 <script>
@@ -11,6 +13,24 @@
 		element.type = 'button';
 		element.textContent = label;
 		return element;
+	}
+
+	// Hides the marked lines and returns them, so a button can show them again.
+	function hideLines(pre: HTMLPreElement) {
+		const hidden: HTMLElement[] = [];
+		let hiding = false;
+		for (const line of pre.querySelectorAll<HTMLElement>('.line')) {
+			const text = line.textContent?.trim();
+			const marker = text === '# hide-start' || text === '# hide-end';
+			if (text === '# hide-start') hiding = true;
+			if (text === '# hide-end') hiding = false;
+			if (!marker && !hiding) continue;
+			// Take the line break along, so no blank line is left behind.
+			if (line.nextSibling?.nodeType === Node.TEXT_NODE) line.append(line.nextSibling);
+			line.hidden = true;
+			if (!marker) hidden.push(line);
+		}
+		return hidden;
 	}
 
 	function setUp(pre: HTMLPreElement) {
@@ -25,7 +45,8 @@
 		const copy = button('Copy');
 		copy.onclick = async () => {
 			try {
-				await navigator.clipboard.writeText(code);
+				// Everything, minus the marker comments themselves
+				await navigator.clipboard.writeText(code.replace(/^[ \t]*# hide-(start|end)[ \t]*(\n|$)/gm, ''));
 				copy.textContent = 'Copied';
 			} catch {
 				copy.textContent = 'Copy failed';
@@ -35,6 +56,18 @@
 		bar.append(copy);
 
 		if (!['python', 'py'].includes(pre.dataset.language ?? '')) return;
+
+		const hidden = hideLines(pre);
+		if (hidden.length) {
+			const toggle = button('Show hidden lines');
+			toggle.className = 'toggle';
+			toggle.onclick = () => {
+				const show = hidden[0].hidden;
+				hidden.forEach((line) => (line.hidden = !show));
+				toggle.textContent = show ? 'Hide lines' : 'Show hidden lines';
+			};
+			copy.before(toggle);
+		}
 
 		const run = button('Run');
 		const status = document.createElement('span');
@@ -151,6 +184,7 @@
 	.code-bar button:first-child:not(:last-child) {
 		order: 0;
 	}
+	.code-bar button.toggle,
 	.code-bar button:last-child {
 		order: 2;
 	}
